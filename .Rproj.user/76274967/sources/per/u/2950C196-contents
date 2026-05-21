@@ -1,0 +1,6 @@
+install.packages('rsconnect')
+rsconnect::setAccountInfo(name='dani-appweb',
+                          token='025873E57866E02E9CEF14F45CBE6679',
+                          secret='P2mwzuSmJT1oFVZlvg7ULHJa5Pw0Qlsjnu/AxgJJ')
+library(rsconnect)
+rsconnect::deployApp('D:/UNA-PUNO/SHINY/cirugiaApp')

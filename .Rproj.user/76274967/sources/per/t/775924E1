@@ -1,0 +1,26 @@
+{
+    "id": "775924E1",
+    "path": "D:/UNA-PUNO/SHINY/cirugiaApp/peru_regions.geojson",
+    "project_path": "peru_regions.geojson",
+    "type": "text",
+    "hash": "3677148442",
+    "contents": "",
+    "dirty": false,
+    "created": 1724727911904.0,
+    "source_on_save": false,
+    "relative_order": 2,
+    "properties": {
+        "source_window_id": "",
+        "Source": "Source",
+        "cursorPosition": "44,8",
+        "scrollLine": "33"
+    },
+    "folds": "",
+    "lastKnownWriteTime": 1724727958,
+    "encoding": "UTF-8",
+    "collab_server": "",
+    "source_window": "",
+    "last_content_update": 1724727958071,
+    "read_only": false,
+    "read_only_alternatives": []
+}

@@ -1,0 +1,438 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Lima",
+        "ID_1": 1
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-77.127, -12.026],
+            [-77.145, -12.073],
+            [-76.938, -12.026],
+            [-77.127, -12.026]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Cusco",
+        "ID_1": 2
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-71.539, -13.522],
+            [-71.604, -13.579],
+            [-71.428, -13.522],
+            [-71.539, -13.522]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Arequipa",
+        "ID_1": 3
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-71.537, -16.409],
+            [-71.570, -16.434],
+            [-71.510, -16.462],
+            [-71.537, -16.409]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "La Libertad",
+        "ID_1": 4
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-79.037, -8.109],
+            [-79.045, -8.115],
+            [-78.952, -8.116],
+            [-79.037, -8.109]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Ancash",
+        "ID_1": 5
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-77.664, -9.530],
+            [-77.701, -9.579],
+            [-77.546, -9.530],
+            [-77.664, -9.530]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Ayacucho",
+        "ID_1": 6
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-74.236, -13.158],
+            [-74.308, -13.208],
+            [-74.123, -13.158],
+            [-74.236, -13.158]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Cajamarca",
+        "ID_1": 7
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-78.500, -7.200],
+            [-78.520, -7.250],
+            [-78.480, -7.220],
+            [-78.500, -7.200]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Huancavelica",
+        "ID_1": 8
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-75.020, -12.790],
+            [-75.050, -12.840],
+            [-74.990, -12.800],
+            [-75.020, -12.790]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Huanuco",
+        "ID_1": 9
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-75.990, -9.930],
+            [-76.010, -9.980],
+            [-75.950, -9.950],
+            [-75.990, -9.930]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Ica",
+        "ID_1": 10
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-75.680, -14.090],
+            [-75.710, -14.130],
+            [-75.650, -14.100],
+            [-75.680, -14.090]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Junin",
+        "ID_1": 11
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-75.220, -11.150],
+            [-75.240, -11.190],
+            [-75.200, -11.160],
+            [-75.220, -11.150]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Loreto",
+        "ID_1": 12
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-73.250, -3.740],
+            [-73.270, -3.780],
+            [-73.230, -3.750],
+            [-73.250, -3.740]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Madre de Dios",
+        "ID_1": 13
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-69.200, -12.400],
+            [-69.220, -12.450],
+            [-69.180, -12.410],
+            [-69.200, -12.400]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Moquegua",
+        "ID_1": 14
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-70.930, -17.200],
+            [-70.950, -17.250],
+            [-70.910, -17.220],
+            [-70.930, -17.200]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Pasco",
+        "ID_1": 15
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-75.600, -10.680],
+            [-75.620, -10.730],
+            [-75.580, -10.700],
+            [-75.600, -10.680]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Piura",
+        "ID_1": 16
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-80.640, -5.200],
+            [-80.660, -5.250],
+            [-80.620, -5.220],
+            [-80.640, -5.200]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Puno",
+        "ID_1": 17
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-70.030, -15.840],
+            [-70.050, -15.880],
+            [-70.010, -15.850],
+            [-70.030, -15.840]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "San Martin",
+        "ID_1": 18
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-76.220, -6.450],
+            [-76.240, -6.500],
+                        [-76.240, -6.500],
+            [-76.200, -6.470],
+            [-76.220, -6.450]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Tacna",
+        "ID_1": 19
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-70.250, -18.000],
+            [-70.270, -18.050],
+            [-70.230, -18.020],
+            [-70.250, -18.000]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Tumbes",
+        "ID_1": 20
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-80.450, -3.500],
+            [-80.470, -3.550],
+            [-80.430, -3.520],
+            [-80.450, -3.500]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Ucayali",
+        "ID_1": 21
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-74.520, -8.380],
+            [-74.540, -8.430],
+            [-74.500, -8.400],
+            [-74.520, -8.380]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Apurímac",
+        "ID_1": 22
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-72.780, -14.070],
+            [-72.800, -14.120],
+            [-72.760, -14.090],
+            [-72.780, -14.070]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Amazonas",
+        "ID_1": 23
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-77.850, -5.850],
+            [-77.870, -5.900],
+            [-77.830, -5.870],
+            [-77.850, -5.850]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "NAME_1": "Lambayeque",
+        "ID_1": 24
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-79.900, -6.700],
+            [-79.920, -6.750],
+            [-79.880, -6.720],
+            [-79.900, -6.700]
+          ]
+        ]
+      }
+    }
+  ]
+}

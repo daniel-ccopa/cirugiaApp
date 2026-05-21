@@ -1,0 +1,443 @@
+# Cargar las bibliotecas necesarias
+library(shiny)
+library(ggplot2)
+library(dplyr)
+library(lubridate)
+library(DT)
+library(shinydashboard)
+library(plotly)
+library(leaflet)
+library(sf)
+library(stringi)
+library(stringr)
+library(corrplot)
+library(geodata)
+library(shinycssloaders)
+library(shinyWidgets)
+
+# Cargar los datos de cirugías
+datos_cirugias <- read.csv("D:/UNA-PUNO/SHINY/cirugiaApp/Listado_cirugia_alta_complejidad_realizadas_Enero2022-Mayo2024.csv",
+                           encoding = "latin1", stringsAsFactors = FALSE)
+
+# Procesamiento y limpieza de datos
+
+# Convertir FECHA_OPERACION al formato Date correcto
+datos_cirugias$FECHA_OPERACION <- as.Date(datos_cirugias$FECHA_OPERACION, format = "%Y%m%d")
+
+# Verificar si hay NA en FECHA_OPERACION
+if (any(is.na(datos_cirugias$FECHA_OPERACION))) {
+  stop("Error al parsear FECHA_OPERACION. Por favor, verifica el formato de las fechas.")
+}
+
+# Eliminar espacios adicionales en LUGAR_RESIDENCIA y normalizar
+datos_cirugias$LUGAR_RESIDENCIA <- str_trim(datos_cirugias$LUGAR_RESIDENCIA)
+datos_cirugias$LUGAR_RESIDENCIA <- toupper(stri_trans_general(datos_cirugias$LUGAR_RESIDENCIA, "Latin-ASCII"))
+
+# Asegurarse de que la columna SEXO sea factor y en mayúsculas
+datos_cirugias$SEXO <- toupper(datos_cirugias$SEXO)
+datos_cirugias$SEXO <- as.factor(datos_cirugias$SEXO)
+
+# Eliminar filas con fechas u horas faltantes
+datos_cirugias <- datos_cirugias %>% 
+  filter(!is.na(FECHA_OPERACION),
+         !is.na(DES_HORA_INICIO_CIRUGIA), !is.na(DES_HORA_FIN_CIRUGIA),
+         DES_HORA_INICIO_CIRUGIA != "", DES_HORA_FIN_CIRUGIA != "")
+
+# Filtrar filas donde las horas sean numéricas
+datos_cirugias <- datos_cirugias %>%
+  filter(!is.na(as.numeric(DES_HORA_INICIO_CIRUGIA)),
+         !is.na(as.numeric(DES_HORA_FIN_CIRUGIA)))
+
+# Procesar las horas para añadir ":" y convertirlas al formato HH:MM
+procesar_hora <- function(hora) {
+  hora_num <- suppressWarnings(as.numeric(hora))
+  if (is.na(hora_num)) {
+    return(NA)
+  } else {
+    hora_num <- sprintf("%04d", hora_num)
+    hora_formateada <- paste0(substr(hora_num, 1, 2), ":", substr(hora_num, 3, 4))
+    return(hora_formateada)
+  }
+}
+
+datos_cirugias$DES_HORA_INICIO_CIRUGIA <- sapply(datos_cirugias$DES_HORA_INICIO_CIRUGIA, procesar_hora)
+datos_cirugias$DES_HORA_FIN_CIRUGIA <- sapply(datos_cirugias$DES_HORA_FIN_CIRUGIA, procesar_hora)
+
+# Eliminar filas donde las horas procesadas sean NA
+datos_cirugias <- datos_cirugias %>%
+  filter(!is.na(DES_HORA_INICIO_CIRUGIA), !is.na(DES_HORA_FIN_CIRUGIA))
+
+# Convertir las horas a formato de fecha y hora
+datos_cirugias$HORA_INICIO <- as.POSIXct(paste(datos_cirugias$FECHA_OPERACION, datos_cirugias$DES_HORA_INICIO_CIRUGIA),
+                                         format = "%Y-%m-%d %H:%M", tz = "UTC")
+datos_cirugias$HORA_FIN <- as.POSIXct(paste(datos_cirugias$FECHA_OPERACION, datos_cirugias$DES_HORA_FIN_CIRUGIA),
+                                      format = "%Y-%m-%d %H:%M", tz = "UTC")
+
+# Verificar si hay NA en HORA_INICIO o HORA_FIN
+datos_cirugias <- datos_cirugias %>% filter(!is.na(HORA_INICIO) & !is.na(HORA_FIN))
+
+# Calcular la duración de la cirugía en minutos
+datos_cirugias$DURACION_MINUTOS <- as.numeric(difftime(datos_cirugias$HORA_FIN, datos_cirugias$HORA_INICIO, units = "mins"))
+
+# Eliminar duraciones negativas o inusualmente altas
+datos_cirugias <- datos_cirugias %>% filter(DURACION_MINUTOS >= 0 & DURACION_MINUTOS <= 720)
+
+# Cargar el archivo GeoJSON de las regiones de Perú usando geodata
+peru_geojson <- geodata::gadm(country = "PER", level = 1, path = tempdir())
+
+# Convertir a objeto sf
+peru_geojson_sf <- sf::st_as_sf(peru_geojson)
+
+# Normalizar los nombres de las regiones en el GeoJSON
+peru_geojson_sf$NAME_1 <- toupper(stri_trans_general(peru_geojson_sf$NAME_1, "Latin-ASCII"))
+
+# Definir la interfaz de usuario
+ui <- dashboardPage(
+  skin = "blue",
+  dashboardHeader(title = tags$div(
+    tags$img(src = "logo.png", height = "50px", style = "margin-right:10px;"),
+    "Análisis de Cirugías de Alta Complejidad"
+  )),
+  dashboardSidebar(
+    sidebarMenu(
+      menuItem("Introducción", tabName = "introduccion", icon = icon("info-circle")),
+      menuItem("Resumen", tabName = "resumen", icon = icon("dashboard")),
+      menuItem("Análisis Demográfico", tabName = "demografia", icon = icon("users")),
+      menuItem("Correlaciones", tabName = "correlaciones", icon = icon("chart-bar")),
+      menuItem("Predicciones", tabName = "predicciones", icon = icon("chart-line")),
+      menuItem("Datos Detallados", tabName = "tabla", icon = icon("table")),
+      dateRangeInput("fecha", "Selecciona el rango de fechas:",
+                     start = min(datos_cirugias$FECHA_OPERACION),
+                     end = max(datos_cirugias$FECHA_OPERACION),
+                     min = min(datos_cirugias$FECHA_OPERACION),
+                     max = max(datos_cirugias$FECHA_OPERACION)),
+      selectInput("sexo", "Selecciona el sexo del paciente:",
+                  choices = c("Todos", levels(datos_cirugias$SEXO))),
+      selectInput("residencia", "Selecciona la región de residencia:",
+                  choices = c("Todos", sort(unique(datos_cirugias$LUGAR_RESIDENCIA)))),
+      actionButton("actualizar", "Actualizar", icon = icon("sync"))
+    )
+  ),
+  dashboardBody(
+    tags$head(
+      tags$style(HTML("
+        body {
+          background-image: url('fondo.jpg');
+          background-size: cover;
+          background-attachment: fixed;
+        }
+        .main-header .logo {
+          background-color: #3c8dbc !important;
+        }
+        .main-sidebar {
+          background-color: #222d32 !important;
+        }
+        .skin-blue .main-header .navbar {
+          background-color: #3c8dbc !important;
+        }
+        .skin-blue .main-header .logo:hover {
+          background-color: #3c8dbc !important;
+        }
+        .box {
+          background-color: rgba(255, 255, 255, 0.8) !important;
+        }
+        .content-wrapper {
+          background-color: transparent !important;
+        }
+        .value-box {
+          background-color: rgba(255, 255, 255, 0.8) !important;
+        }
+      "))
+    ),
+    tabItems(
+      tabItem(tabName = "introduccion",
+              fluidRow(
+                column(12, align = "center",
+                       h1("Análisis de Cirugías de Alta Complejidad", style = "color: white;"),
+                       img(src = "logo.png", height = "150px"),
+                       p("Esta aplicación está diseñada para analizar los datos de cirugías de alta complejidad realizadas en el Instituto Nacional de Enfermedades Neoplásicas entre enero de 2022 y mayo de 2024. Permite realizar análisis demográficos, ver correlaciones y hacer predicciones de futuros procedimientos.",
+                         style = "font-size:18px; color: white;"),
+                       p("El objetivo es proporcionar una plataforma para visualizar y analizar datos de manera eficiente y atractiva.",
+                         style = "font-size:18px; color: white;")
+                )
+              )
+      ),
+      tabItem(tabName = "resumen",
+              fluidRow(
+                valueBoxOutput("total_cirugias", width = 4),
+                valueBoxOutput("total_pacientes", width = 4),
+                valueBoxOutput("duracion_promedio", width = 4)
+              ),
+              fluidRow(
+                box(leafletOutput("mapa_peru", height = 600) %>% withSpinner(color="#3c8dbc"), width = 12,
+                    title = "Distribución Geográfica de Cirugías en Perú")
+              ),
+              fluidRow(
+                box(plotlyOutput("cirugias_tiempo") %>% withSpinner(color="#3c8dbc"), width = 6, 
+                    title = "Número de Cirugías por Fecha"),
+                box(plotlyOutput("cirugias_sexo") %>% withSpinner(color="#3c8dbc"), width = 6, 
+                    title = "Distribución de Cirugías por Sexo")
+              )
+      ),
+      tabItem(tabName = "demografia",
+              fluidRow(
+                box(plotlyOutput("duracion_cirugias") %>% withSpinner(color="#3c8dbc"), width = 6, 
+                    title = "Distribución de la Duración de Cirugías"),
+                box(plotlyOutput("duracion_por_sexo") %>% withSpinner(color="#3c8dbc"), width = 6, 
+                    title = "Duración de Cirugías por Sexo")
+              )
+      ),
+      tabItem(tabName = "correlaciones",
+              fluidRow(
+                box(plotOutput("matriz_correlacion") %>% withSpinner(color="#3c8dbc"), width = 12, 
+                    title = "Matriz de Correlaciones")
+              )
+      ),
+      tabItem(tabName = "predicciones",
+              fluidRow(
+                box(plotOutput("modelo_prediccion") %>% withSpinner(color="#3c8dbc"), width = 12, 
+                    title = "Predicción de Duración de Cirugías")
+              )
+      ),
+      tabItem(tabName = "tabla",
+              fluidRow(
+                box(dataTableOutput("tabla_detalles") %>% withSpinner(color="#3c8dbc"), width = 12,
+                    title = "Datos Detallados")
+              ),
+              downloadButton("descargar_datos", "Descargar Datos Filtrados", class = "btn-primary")
+      )
+    )
+  )
+)
+
+# Definir la lógica del servidor
+server <- function(input, output, session) {
+  
+  # Filtrar datos según la entrada del usuario
+  datos_filtrados <- reactive({
+    input$actualizar
+    
+    datos <- datos_cirugias %>%
+      filter(!is.na(FECHA_OPERACION),
+             FECHA_OPERACION >= input$fecha[1],
+             FECHA_OPERACION <= input$fecha[2])
+    
+    if (input$sexo != "Todos") {
+      datos <- datos %>% filter(SEXO == input$sexo)
+    }
+    
+    if (input$residencia != "Todos") {
+      datos <- datos %>% filter(LUGAR_RESIDENCIA == input$residencia)
+    }
+    
+    # Eliminar filas con DURACION_MINUTOS NA
+    datos <- datos %>% filter(!is.na(DURACION_MINUTOS))
+    
+    # Verificar si datos está vacío
+    if (nrow(datos) == 0) {
+      showNotification("No hay datos disponibles para los filtros seleccionados.", type = "warning")
+    }
+    
+    return(datos)
+  })
+  
+  # Resumen general
+  output$total_cirugias <- renderValueBox({
+    valueBox(formatC(nrow(datos_filtrados()), format = "d", big.mark = ","), 
+             "Total de Cirugías", icon = icon("hospital"), color = "aqua")
+  })
+  
+  output$total_pacientes <- renderValueBox({
+    valueBox(formatC(length(unique(datos_filtrados()$UUID)), format = "d", big.mark = ","), 
+             "Total de Pacientes", icon = icon("users"), color = "purple")
+  })
+  
+  output$duracion_promedio <- renderValueBox({
+    valueBox(round(mean(datos_filtrados()$DURACION_MINUTOS, na.rm = TRUE), 1), 
+             "Duración Promedio (minutos)", icon = icon("clock"), color = "yellow")
+  })
+  
+  # Mapa interactivo de Perú
+  output$mapa_peru <- renderLeaflet({
+    datos <- datos_filtrados()
+    
+    # Contar el número de cirugías por departamento
+    cirugias_por_departamento <- datos %>%
+      group_by(LUGAR_RESIDENCIA) %>%
+      summarise(total_cirugias = n())
+    
+    # Unir los datos de cirugías con el GeoJSON
+    mapa_datos <- peru_geojson_sf %>%
+      left_join(cirugias_por_departamento, by = c("NAME_1" = "LUGAR_RESIDENCIA"))
+    
+    # Reemplazar NA por 0 en total_cirugias
+    mapa_datos$total_cirugias[is.na(mapa_datos$total_cirugias)] <- 0
+    
+    # Definir paleta de colores
+    pal <- colorNumeric("Blues", domain = mapa_datos$total_cirugias, na.color = "transparent")
+    
+    # Crear el mapa
+    leaflet(mapa_datos) %>%
+      addTiles() %>%
+      setView(lng = -75, lat = -10, zoom = 5) %>%
+      addPolygons(
+        fillColor = ~pal(total_cirugias),
+        weight = 1,
+        color = "white",
+        fillOpacity = 0.7,
+        label = ~paste0("<strong>", NAME_1, "</strong><br/>Total de Cirugías: ", total_cirugias),
+        labelOptions = labelOptions(style = list("font-weight" = "normal", padding = "3px 8px"),
+                                    textsize = "15px", direction = "auto"),
+        highlightOptions = highlightOptions(color = "black", weight = 2, bringToFront = TRUE),
+        layerId = ~NAME_1
+      ) %>%
+      addLegend(pal = pal, values = mapa_datos$total_cirugias, opacity = 0.7,
+                title = "Total de Cirugías",
+                position = "bottomright")
+  })
+  
+  # Actualizar filtro al hacer clic en el mapa
+  observeEvent(input$mapa_peru_shape_click, {
+    click <- input$mapa_peru_shape_click
+    if (!is.null(click$id)) {
+      updateSelectInput(session, "residencia", selected = click$id)
+    }
+  })
+  
+  # Gráfico de cirugías a lo largo del tiempo con interactividad
+  output$cirugias_tiempo <- renderPlotly({
+    datos <- datos_filtrados()
+    
+    if (nrow(datos) > 0) {
+      p <- ggplot(datos, aes(x = FECHA_OPERACION)) +
+        geom_histogram(binwidth = 30, fill = "#3c8dbc", color = "white") +
+        labs(x = "Fecha", y = "Cantidad de Cirugías") +
+        theme_minimal()
+      ggplotly(p)
+    } else {
+      plotly_empty() %>% layout(title = "No hay datos para mostrar")
+    }
+  })
+  
+  # Gráfico de distribución por sexo con interactividad
+  output$cirugias_sexo <- renderPlotly({
+    datos <- datos_filtrados()
+    
+    if (nrow(datos) > 0) {
+      p <- ggplot(datos, aes(x = SEXO, fill = SEXO)) +
+        geom_bar(color = "white") +
+        labs(x = "Sexo", y = "Cantidad de Cirugías") +
+        theme_minimal() +
+        scale_fill_manual(values = c("#1E90FF", "#FF69B4")) # Asegúrate que los colores coincidan con los niveles de SEXO
+      ggplotly(p)
+    } else {
+      plotly_empty() %>% layout(title = "No hay datos para mostrar")
+    }
+  })
+  
+  # Gráfico de distribución de la duración de cirugías con interactividad
+  output$duracion_cirugias <- renderPlotly({
+    datos <- datos_filtrados()
+    
+    if (nrow(datos) > 0) {
+      p <- ggplot(datos, aes(x = DURACION_MINUTOS)) +
+        geom_histogram(fill = "#FFA500", color = "white", bins = 30) +
+        labs(x = "Duración (minutos)", y = "Cantidad de Cirugías") +
+        theme_minimal()
+      ggplotly(p)
+    } else {
+      plotly_empty() %>% layout(title = "No hay datos para mostrar")
+    }
+  })
+  
+  # Gráfico de duración de cirugías por sexo con interactividad
+  output$duracion_por_sexo <- renderPlotly({
+    datos <- datos_filtrados()
+    
+    if (nrow(datos) > 0) {
+      p <- ggplot(datos, aes(x = SEXO, y = DURACION_MINUTOS, fill = SEXO)) +
+        geom_boxplot() +
+        labs(x = "Sexo", y = "Duración (minutos)") +
+        theme_minimal() +
+        scale_fill_manual(values = c("#1E90FF", "#FF69B4"))
+      ggplotly(p)
+    } else {
+      plotly_empty() %>% layout(title = "No hay datos para mostrar")
+    }
+  })
+  
+  # Matriz de correlaciones
+  output$matriz_correlacion <- renderPlot({
+    numeric_vars <- datos_filtrados() %>% select_if(is.numeric)
+    
+    if (ncol(numeric_vars) > 1 && nrow(numeric_vars) > 1) {
+      corr_data <- cor(numeric_vars, use = "complete.obs")
+      corrplot::corrplot(corr_data, method = "color", type = "upper", tl.cex = 0.8)
+    } else {
+      plot.new()
+      text(0.5, 0.5, "No hay suficientes datos numéricos para mostrar la matriz de correlación")
+    }
+  })
+  
+  # Modelo de predicción básico
+  output$modelo_prediccion <- renderPlot({
+    # Verificar que haya suficientes datos
+    datos <- datos_filtrados()
+    datos <- datos[!is.na(datos$DURACION_MINUTOS) & !is.na(datos$SEXO), ]
+    
+    if (nrow(datos) < 10) {
+      plot.new()
+      text(0.5, 0.5, "No hay suficientes datos para entrenar el modelo")
+    } else {
+      # Dividir los datos en entrenamiento y prueba
+      set.seed(123)
+      indices <- sample(1:nrow(datos), size = 0.8 * nrow(datos))
+      entrenamiento <- datos[indices, ]
+      prueba <- datos[-indices, ]
+      
+      # Modelo de regresión lineal para predecir la duración basada en el sexo
+      modelo <- lm(DURACION_MINUTOS ~ SEXO, data = entrenamiento)
+      
+      # Predicciones
+      predicciones <- predict(modelo, newdata = prueba)
+      
+      # Gráfico de predicciones vs valores reales
+      plot(prueba$DURACION_MINUTOS, predicciones,
+           xlab = "Duración Real (minutos)", ylab = "Duración Predicha (minutos)",
+           main = "Predicción de Duración de Cirugías",
+           col = "#3c8dbc", pch = 16)
+      abline(a = 0, b = 1, col = "red", lwd = 2)
+    }
+  })
+  
+  # Tabla de detalles
+  output$tabla_detalles <- renderDataTable({
+    datos <- datos_filtrados()
+    
+    if (nrow(datos) > 0) {
+      datatable(datos %>%
+                  select(UUID, HISTORIA, SEXO, FECHA_OPERACION, DURACION_MINUTOS, LUGAR_RESIDENCIA),
+                options = list(pageLength = 10, autoWidth = TRUE, searching = TRUE))
+    } else {
+      datatable(data.frame(Mensaje = "No hay datos para mostrar"), options = list(dom = 't'))
+    }
+  })
+  
+  # Descarga de datos filtrados
+  output$descargar_datos <- downloadHandler(
+    filename = function() {
+      paste("datos_filtrados-", Sys.Date(), ".csv", sep="")
+    },
+    content = function(file) {
+      datos <- datos_filtrados()
+      if (nrow(datos) > 0) {
+        write.csv(datos, file, row.names = FALSE)
+      } else {
+        write.csv(data.frame(Mensaje = "No hay datos para mostrar"), file, row.names = FALSE)
+      }
+    }
+  )
+}
+
+# Ejecutar la aplicación
+shinyApp(ui = ui, server = server)
